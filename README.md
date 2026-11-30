@@ -10,8 +10,8 @@
 A Progressive Web App that organizes your RSS sources: group feeds into categories and read all of their
 articles in one place, also offline.
 
-**Live demo:** [app-production-3289d59f.up.railway.app](https://app-production-3289d59f.up.railway.app/) ·
-**API docs:** [/openapi](https://app-production-3289d59f.up.railway.app/openapi)
+**Live demo:** [pwa-rss-reader.dsyncerek.dev](https://pwa-rss-reader.dsyncerek.dev/) ·
+**API docs:** [/openapi](https://pwa-rss-reader.dsyncerek.dev/openapi)
 
 ---
 
@@ -404,6 +404,9 @@ The demo runs on [Railway](https://railway.com) in the project `pwa-rss-reader`,
 - **Postgres:** Railway's PostgreSQL template with a persistent volume.
 - **app:** built from this repository (`master` branch); every push to `master` deploys automatically.
 
+The app is served at [pwa-rss-reader.dsyncerek.dev](https://pwa-rss-reader.dsyncerek.dev/), a custom domain
+pointing at the Railway service through Cloudflare (proxied CNAME).
+
 App service settings:
 
 | Setting        | Value                                   |
@@ -430,7 +433,7 @@ App service variables:
 
 1. Provision PostgreSQL and set `DATABASE_URL` (and `DATABASE_SSL=true` if the host requires TLS).
 2. `npm ci && npm run build`
-3. `npm run start:prod` (the included `Procfile` does this on Heroku-style platforms).
+3. `npm run start:prod`
 
 ## License
 
