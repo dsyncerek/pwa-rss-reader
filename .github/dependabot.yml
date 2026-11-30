@@ -8,6 +8,9 @@ updates:
       # typescript-eslint and @nestjs/swagger don't support TypeScript 7 yet
       - dependency-name: typescript
         versions: ['>=7']
+      # types must match the Node.js version the app runs on (.nvmrc)
+      - dependency-name: '@types/node'
+        versions: ['>=25']
     groups:
       nestjs:
         patterns: ['@nestjs/*']
