@@ -1,48 +1,65 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { PaginationDto } from '../../common/pagination.dto';
-import { getPaginationResponse } from '../../common/pagination.utils';
+import type { Repository } from 'typeorm';
+import type { EnvironmentVariables } from '../../config/env.validation';
+import type { FeedItem } from '../feed/feed.mapper';
 import { Article } from './article.entity';
+import { ArticlePageDto } from './dto/article-page.dto';
+import type { FindArticlesQuery } from './dto/find-articles.query';
+import type { UpdateArticleDto } from './dto/update-article.dto';
 
 @Injectable()
 export class ArticleService {
-  constructor(@InjectRepository(Article) private readonly articleRepository: Repository<Article>) {}
+  private readonly pageSize: number;
 
-  public async getAllArticles(): Promise<Article[]> {
-    return await this.articleRepository.find();
+  constructor(
+    @InjectRepository(Article) private readonly articleRepository: Repository<Article>,
+    config: ConfigService<EnvironmentVariables, true>,
+  ) {
+    this.pageSize = config.get('ARTICLES_PAGE_SIZE', { infer: true });
   }
 
-  public async getArticle(id: string): Promise<Article> {
-    return await this.articleRepository.findOneOrFail(id);
-  }
-
-  public async markArticleAsRead(id: string): Promise<void> {
-    await this.articleRepository.update(id, { read: true });
-  }
-
-  public async getArticlesPage(page: number): Promise<PaginationDto<Article>> {
-    const query = this.articleRepository.createQueryBuilder('article');
-
-    return await getPaginationResponse(query, page, +process.env.ARTICLES_PAGE_SIZE);
-  }
-
-  public async getBlogArticlesPage(id: string, page: number): Promise<PaginationDto<Article>> {
+  public async findPage({ page, blogId, categoryId }: FindArticlesQuery): Promise<ArticlePageDto> {
     const query = this.articleRepository
       .createQueryBuilder('article')
-      .leftJoin('article.blog', 'blog')
-      .where('blog.id = :id', { id });
+      .orderBy('article.date', 'DESC')
+      .addOrderBy('article.id', 'DESC')
+      .skip((page - 1) * this.pageSize)
+      .take(this.pageSize);
 
-    return await getPaginationResponse(query, page, +process.env.ARTICLES_PAGE_SIZE);
+    if (blogId) {
+      query.andWhere('article.blogId = :blogId', { blogId });
+    }
+
+    if (categoryId) {
+      query.innerJoin('article.blog', 'blog').andWhere('blog.categoryId = :categoryId', { categoryId });
+    }
+
+    const [items, total] = await query.getManyAndCount();
+    return new ArticlePageDto(items, total, page, this.pageSize);
   }
 
-  public async getCategoryArticlesPage(id: string, page: number): Promise<PaginationDto<Article>> {
-    const query = this.articleRepository
-      .createQueryBuilder('article')
-      .leftJoin('article.blog', 'blog')
-      .leftJoin('blog.category', 'category')
-      .where('category.id = :id', { id });
+  public async findOne(id: string): Promise<Article> {
+    return await this.articleRepository.findOneByOrFail({ id });
+  }
 
-    return await getPaginationResponse(query, page, +process.env.ARTICLES_PAGE_SIZE);
+  public async update(id: string, data: UpdateArticleDto): Promise<Article> {
+    const article = await this.findOne(id);
+    return await this.articleRepository.save({ ...article, ...data });
+  }
+
+  /** Inserts feed items of a blog, silently skipping the ones that already exist. */
+  public async insertFeedItems(blogId: string, items: FeedItem[]): Promise<void> {
+    if (items.length === 0) {
+      return;
+    }
+
+    await this.articleRepository
+      .createQueryBuilder()
+      .insert()
+      .values(items.map(item => ({ ...item, blogId })))
+      .orIgnore()
+      .execute();
   }
 }

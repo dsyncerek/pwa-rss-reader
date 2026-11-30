@@ -1,33 +1,44 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import type { Repository } from 'typeorm';
+import { Blog } from '../blog/blog.entity';
 import { Category } from './category.entity';
-import { CreateCategoryDto } from './create-category.dto';
-import { UpdateCategoryDto } from './update-category.dto';
+import type { CreateCategoryDto } from './dto/create-category.dto';
+import type { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Injectable()
 export class CategoryService {
-  constructor(@InjectRepository(Category) private readonly categoryRepository: Repository<Category>) {}
+  constructor(
+    @InjectRepository(Category) private readonly categoryRepository: Repository<Category>,
+    @InjectRepository(Blog) private readonly blogRepository: Repository<Blog>,
+  ) {}
 
-  public async getAllCategories(): Promise<Category[]> {
-    return await this.categoryRepository.find();
+  public async findAll(): Promise<Category[]> {
+    return await this.categoryRepository.find({ order: { name: 'ASC' } });
   }
 
-  public async getCategory(id: string): Promise<Category> {
-    return await this.categoryRepository.findOneOrFail(id);
+  public async findOne(id: string): Promise<Category> {
+    return await this.categoryRepository.findOneByOrFail({ id });
   }
 
-  public async deleteCategory(id: string): Promise<void> {
-    await this.categoryRepository.delete(id);
+  public async create(data: CreateCategoryDto): Promise<Category> {
+    return await this.categoryRepository.save(this.categoryRepository.create(data));
   }
 
-  public async createCategory(data: CreateCategoryDto): Promise<Category> {
-    const result = await this.categoryRepository.insert(data);
-    return await this.getCategory(result.raw[0].id);
+  public async update(id: string, data: UpdateCategoryDto): Promise<Category> {
+    const category = await this.findOne(id);
+    return await this.categoryRepository.save({ ...category, ...data });
   }
 
-  public async updateCategory(id: string, data: UpdateCategoryDto): Promise<Category> {
-    await this.categoryRepository.update(id, data);
-    return await this.getCategory(id);
+  public async delete(id: string): Promise<void> {
+    if (await this.blogRepository.existsBy({ categoryId: id })) {
+      throw new ConflictException('Category still contains blogs. Move or delete them first.');
+    }
+
+    const { affected } = await this.categoryRepository.delete(id);
+
+    if (!affected) {
+      throw new NotFoundException('Category not found.');
+    }
   }
 }

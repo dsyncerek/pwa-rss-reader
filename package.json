@@ -1,18 +1,44 @@
 {
   "name": "pwa-rss-reader",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "start:dev": "concurrently -n server,client \"npm --prefix server run start:dev\" \"npm --prefix client run start\"",
-    "start:prod": "npm --prefix server run start:prod",
-    "build": "npm --prefix server run build && npm --prefix client run build",
-    "test": "npm --prefix server run test && npm --prefix client run test",
-    "format": "npm --prefix server run format && npm --prefix client run format",
-    "lint": "npm --prefix server run lint && npm --prefix client run lint",
-    "postinstall": "npm --prefix server ci && npm --prefix client ci",
-    "precommit": "npm --prefix server run precommit && npm --prefix client run precommit"
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "start:dev": "concurrently -n server,client -c blue,magenta \"npm -w server run start:dev\" \"npm -w client run dev\"",
+    "start:prod": "npm -w server run start:prod",
+    "build": "npm -w server run build && npm -w client run build",
+    "test": "npm --workspaces run test",
+    "typecheck": "npm --workspaces run typecheck",
+    "lint": "eslint .",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "prepare": "husky || true"
   },
   "devDependencies": {
-    "concurrently": "^6.1.0",
-    "husky": "^4.3.7"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,scss,css,html}": "prettier --write"
   }
 }

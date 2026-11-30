@@ -1,17 +1,20 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: '/'
+    directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 99
-  - package-ecosystem: npm
-    directory: '/client'
+    groups:
+      nestjs:
+        patterns: ['@nestjs/*']
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      workbox:
+        patterns: ['workbox-*']
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 99
-  - package-ecosystem: npm
-    directory: '/server'
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 99

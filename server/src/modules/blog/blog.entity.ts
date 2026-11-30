@@ -3,17 +3,16 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  Index,
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
-  VersionColumn,
 } from 'typeorm';
 import { Article } from '../article/article.entity';
 import { Category } from '../category/category.entity';
 
-@Entity({ orderBy: { name: 'ASC' } })
+@Entity()
 export class Blog {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -22,42 +21,31 @@ export class Blog {
   name: string;
 
   @Column()
-  @Index({ unique: true })
-  slug: string;
-
-  @Column()
   link: string;
 
-  @Column()
+  @Column({ unique: true })
   rss: string;
 
-  @Column({ default: '' })
-  icon: string;
+  @Column({ type: 'varchar', nullable: true })
+  icon: string | null;
 
-  @OneToMany(() => Article, article => article.blog, { cascade: true })
+  @Column({ type: 'timestamptz', nullable: true })
+  refreshedAt: Date | null;
+
+  @OneToMany(() => Article, article => article.blog)
   @ApiHideProperty()
-  articles: Article[];
+  articles?: Relation<Article[]>;
 
-  @Column()
+  @Column({ type: 'uuid' })
   categoryId: string;
 
-  @ManyToOne(() => Category, category => category.blogs)
+  @ManyToOne(() => Category, category => category.blogs, { nullable: false, onDelete: 'RESTRICT' })
   @ApiHideProperty()
-  category: Category;
+  category?: Relation<Category>;
 
-  @CreateDateColumn()
-  @ApiHideProperty()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
-  @ApiHideProperty()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
-
-  @VersionColumn()
-  @ApiHideProperty()
-  version: number;
-
-  constructor(blog: Partial<Blog> = {}) {
-    Object.assign(this, blog);
-  }
 }

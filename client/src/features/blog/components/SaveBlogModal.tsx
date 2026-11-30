@@ -1,85 +1,67 @@
-import React, { FC, FormEvent } from 'react';
-import Alert from 'react-bootstrap/Alert';
-import Button from 'react-bootstrap/Button';
+import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import Modal from 'react-bootstrap/Modal';
-import { Category } from '../../category/models/Category';
-import { SaveBlog } from '../models/Blog';
+import { useAppDispatch } from '../../../app/store';
+import { showSuccess } from '../../../app/toast.slice';
+import { SaveModal } from '../../../common/components/SaveModal';
+import { getErrorMessage } from '../../../common/utils/getErrorMessage';
+import type { Category } from '../../category/Category';
+import { useSaveBlogMutation } from '../blog.api';
+import type { SaveBlog } from '../Blog';
 
 type SaveBlogModalProps = {
   blog: SaveBlog;
   categories: Category[];
-  saving?: boolean;
-  error?: string;
-  isVisible?: boolean;
-  onClose: () => void;
-  onChange: (event: any) => void;
-  onSubmit: (event: FormEvent) => void;
+  onHide: () => void;
 };
 
-export const SaveBlogModal: FC<SaveBlogModalProps> = ({
-  blog,
-  categories,
-  saving,
-  error,
-  isVisible = false,
-  onClose,
-  onChange,
-  onSubmit,
-}) => {
-  const editableFields: Array<keyof SaveBlog> = ['categoryId'];
-  const requiredFields: Array<keyof SaveBlog> = ['rss', 'categoryId'];
+/** Mount with a `key` per edited blog, so the form starts from its values. */
+export function SaveBlogModal({ blog, categories, onHide }: SaveBlogModalProps) {
+  const dispatch = useAppDispatch();
+  const [form, setForm] = useState(blog);
+  const [saveBlog, { isLoading, error }] = useSaveBlogMutation();
+  const isNew = !blog.id;
 
-  const formControlProps = (name: keyof SaveBlog) => {
-    return {
-      name,
-      value: blog[name],
-      disabled: !!blog.id && !editableFields.includes(name),
-      required: requiredFields.includes(name),
-      onChange: onChange,
-    };
+  const submit = async () => {
+    await saveBlog(form).unwrap();
+    dispatch(showSuccess(isNew ? 'Blog has been added.' : 'Blog has been updated.'));
+    onHide();
   };
 
-  const actionLabel = blog.id ? 'Update' : 'Add';
-
   return (
-    <Modal show={isVisible} onHide={onClose}>
-      <Modal.Header>
-        <Modal.Title>{actionLabel} Blog</Modal.Title>
-      </Modal.Header>
-
-      <Form onSubmit={onSubmit}>
-        <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-
-          <Form.Group controlId="rss">
-            <Form.Label>RSS</Form.Label>
-            <Form.Control {...formControlProps('rss')} placeholder="Enter RSS" />
-          </Form.Group>
-          <Form.Group controlId="categoryId">
-            <Form.Label>Category</Form.Label>
-            <Form.Control {...formControlProps('categoryId')} as="select">
-              <option disabled={true} value="">
-                Select Category
-              </option>
-              {categories.map(category => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Form.Control>
-          </Form.Group>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <Button variant="danger" onClick={onClose}>
-            Close
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? <span className="fas fa-fw fa-spin fa-spinner" /> : <> {actionLabel}</>}
-          </Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
+    <SaveModal
+      show
+      title={isNew ? 'Add blog' : 'Edit blog'}
+      submitLabel={isNew ? 'Add' : 'Save'}
+      saving={isLoading}
+      error={getErrorMessage(error)}
+      onHide={onHide}
+      onSubmit={() => void submit().catch(() => undefined)}
+    >
+      <Form.Group controlId="blog-rss" className="mb-3">
+        <Form.Label>RSS feed URL</Form.Label>
+        <Form.Control
+          type="url"
+          value={form.rss}
+          onChange={e => setForm({ ...form, rss: e.target.value })}
+          disabled={!isNew}
+          required
+          autoFocus={isNew}
+          placeholder="https://example.com/feed.xml"
+        />
+      </Form.Group>
+      <Form.Group controlId="blog-category">
+        <Form.Label>Category</Form.Label>
+        <Form.Select value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })} required>
+          <option value="" disabled>
+            Select category
+          </option>
+          {categories.map(category => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </Form.Select>
+      </Form.Group>
+    </SaveModal>
   );
-};
+}

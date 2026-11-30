@@ -1,4 +1,4 @@
-import { IOptions } from 'sanitize-html';
+import type { IOptions } from 'sanitize-html';
 
 export const sanitizeHtmlConfig: IOptions = {
   allowedTags: [
@@ -12,17 +12,18 @@ export const sanitizeHtmlConfig: IOptions = {
     'a',
     'ul',
     'ol',
-    'nl',
     'li',
     'b',
     'i',
     'strong',
     'em',
+    's',
     'strike',
     'code',
     'hr',
     'br',
     'div',
+    'span',
     'table',
     'thead',
     'caption',
@@ -31,6 +32,22 @@ export const sanitizeHtmlConfig: IOptions = {
     'th',
     'td',
     'pre',
+    'figure',
+    'figcaption',
+    'img',
     'iframe',
   ],
+  allowedAttributes: {
+    a: ['href', 'title', 'target', 'rel'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+    iframe: ['src', 'width', 'height', 'allowfullscreen'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  // embeds only from well-known video hosts
+  allowedIframeHostnames: ['www.youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com'],
+  // applied before attribute filtering, so the attributes added here must be allowed above
+  transformTags: {
+    a: (tagName, attribs) => ({ tagName, attribs: { ...attribs, target: '_blank', rel: 'noopener noreferrer' } }),
+    img: (tagName, attribs) => ({ tagName, attribs: { ...attribs, loading: 'lazy' } }),
+  },
 };

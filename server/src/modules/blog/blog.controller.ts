@@ -1,58 +1,51 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Article } from '../article/article.entity';
-import { ArticleService } from '../article/article.service';
-import { PaginationDto } from '../../common/pagination.dto';
 import { Blog } from './blog.entity';
 import { BlogService } from './blog.service';
-import { CreateBlogDto } from './create-blog.dto';
-import { UpdateBlogDto } from './update-blog.dto';
+import { CreateBlogDto } from './dto/create-blog.dto';
+import { UpdateBlogDto } from './dto/update-blog.dto';
 
 @Controller('blogs')
 @ApiTags('Blogs')
 export class BlogController {
-  constructor(private readonly blogService: BlogService, private readonly articleService: ArticleService) {}
+  constructor(private readonly blogService: BlogService) {}
 
   @Get()
-  public async getAllBlogs(): Promise<Blog[]> {
-    return await this.blogService.getAllBlogs();
-  }
-
-  @Get(':id/articles/page/:page')
-  public async getBlogArticlesPage(
-    @Param('id') id: string,
-    @Param('page') page: number = 1,
-  ): Promise<PaginationDto<Article>> {
-    return await this.articleService.getBlogArticlesPage(id, +page);
+  public async findAll(): Promise<Blog[]> {
+    return await this.blogService.findAll();
   }
 
   @Get(':id')
-  public async getBlog(@Param('id') id: string): Promise<Blog> {
-    return await this.blogService.getBlog(id);
+  public async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Blog> {
+    return await this.blogService.findOne(id);
   }
 
+  /** Subscribes to an RSS feed and imports its current articles. */
   @Post()
-  public async createBlog(@Body() body: CreateBlogDto): Promise<Blog> {
-    return await this.blogService.createBlog(body);
+  public async create(@Body() body: CreateBlogDto): Promise<Blog> {
+    return await this.blogService.create(body);
   }
 
   @Post('refresh')
-  public async refreshAllBlogs(): Promise<Blog[]> {
-    return await this.blogService.refreshAllBlogs();
+  @HttpCode(HttpStatus.OK)
+  public async refreshAll(): Promise<Blog[]> {
+    return await this.blogService.refreshAll();
   }
 
   @Post(':id/refresh')
-  public async refreshBlog(@Param('id') id: string): Promise<Blog> {
-    return await this.blogService.refreshBlog(id);
+  @HttpCode(HttpStatus.OK)
+  public async refresh(@Param('id', ParseUUIDPipe) id: string): Promise<Blog> {
+    return await this.blogService.refresh(id);
   }
 
   @Patch(':id')
-  public async updateBlog(@Param('id') id: string, @Body() body: UpdateBlogDto): Promise<Blog> {
-    return await this.blogService.updateBlog(id, body);
+  public async update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateBlogDto): Promise<Blog> {
+    return await this.blogService.update(id, body);
   }
 
   @Delete(':id')
-  public async deleteBlog(@Param('id') id: string): Promise<void> {
-    await this.blogService.deleteBlog(id);
+  @HttpCode(HttpStatus.NO_CONTENT)
+  public async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.blogService.delete(id);
   }
 }

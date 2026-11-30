@@ -1,18 +1,22 @@
-import { axiosInstance } from '../../core/axios';
-import { Category, SaveCategory } from './models/Category';
+import { api } from '../../app/api';
+import type { Category, SaveCategory } from './Category';
 
-export async function fetchAllCategories(): Promise<Category[]> {
-  return axiosInstance.get(`/categories`);
-}
+export const categoryApi = api.injectEndpoints({
+  endpoints: build => ({
+    getCategories: build.query<Category[], void>({
+      query: () => 'categories',
+      providesTags: ['Category'],
+    }),
+    saveCategory: build.mutation<Category, SaveCategory>({
+      query: ({ id, ...body }) =>
+        id ? { url: `categories/${id}`, method: 'PATCH', body } : { url: 'categories', method: 'POST', body },
+      invalidatesTags: ['Category'],
+    }),
+    deleteCategory: build.mutation<void, string>({
+      query: id => ({ url: `categories/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Category'],
+    }),
+  }),
+});
 
-export async function createCategory(category: SaveCategory): Promise<Category> {
-  return axiosInstance.post(`/categories`, category);
-}
-
-export async function updateCategory(category: SaveCategory): Promise<Category> {
-  return axiosInstance.patch(`/categories/${category.id}`, category);
-}
-
-export async function deleteCategory(id: string): Promise<void> {
-  return axiosInstance.delete(`/categories/${id}`);
-}
+export const { useGetCategoriesQuery, useSaveCategoryMutation, useDeleteCategoryMutation } = categoryApi;

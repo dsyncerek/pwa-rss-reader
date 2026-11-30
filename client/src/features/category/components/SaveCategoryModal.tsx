@@ -1,69 +1,44 @@
-import React, { FC, FormEvent } from 'react';
-import Alert from 'react-bootstrap/Alert';
-import Button from 'react-bootstrap/Button';
+import { useState } from 'react';
 import Form from 'react-bootstrap/Form';
-import Modal from 'react-bootstrap/Modal';
-import { SaveCategory } from '../models/Category';
+import { showSuccess } from '../../../app/toast.slice';
+import { useAppDispatch } from '../../../app/store';
+import { SaveModal } from '../../../common/components/SaveModal';
+import { getErrorMessage } from '../../../common/utils/getErrorMessage';
+import { useSaveCategoryMutation } from '../category.api';
+import type { SaveCategory } from '../Category';
 
 type SaveCategoryModalProps = {
   category: SaveCategory;
-  saving?: boolean;
-  error?: string;
-  isVisible?: boolean;
-  onClose: () => void;
-  onChange: (event: any) => void;
-  onSubmit: (event: FormEvent) => void;
+  onHide: () => void;
 };
 
-export const SaveCategoryModal: FC<SaveCategoryModalProps> = ({
-  category,
-  saving,
-  error,
-  isVisible = false,
-  onClose,
-  onChange,
-  onSubmit,
-}) => {
-  const editableFields: Array<keyof SaveCategory> = ['name'];
-  const requiredFields: Array<keyof SaveCategory> = ['name'];
+/** Mount with a `key` per edited category, so the form starts from its values. */
+export function SaveCategoryModal({ category, onHide }: SaveCategoryModalProps) {
+  const dispatch = useAppDispatch();
+  const [name, setName] = useState(category.name);
+  const [saveCategory, { isLoading, error }] = useSaveCategoryMutation();
+  const isNew = !category.id;
 
-  const formControlProps = (name: keyof SaveCategory) => {
-    return {
-      name,
-      value: category[name],
-      disabled: !!category.id && !editableFields.includes(name),
-      required: requiredFields.includes(name),
-      onChange: onChange,
-    };
+  const submit = async () => {
+    await saveCategory({ id: category.id, name }).unwrap();
+    dispatch(showSuccess(isNew ? 'Category has been created.' : 'Category has been updated.'));
+    onHide();
   };
 
-  const actionLabel = category.id ? 'Update' : 'Add';
-
   return (
-    <Modal show={isVisible} onHide={onClose}>
-      <Modal.Header>
-        <Modal.Title>{actionLabel} Category</Modal.Title>
-      </Modal.Header>
-
-      <Form onSubmit={onSubmit}>
-        <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-
-          <Form.Group controlId="name">
-            <Form.Label>Name</Form.Label>
-            <Form.Control {...formControlProps('name')} placeholder="Enter Name" />
-          </Form.Group>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <Button variant="danger" onClick={onClose}>
-            Close
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? <span className="fas fa-fw fa-spin fa-spinner" /> : <> {actionLabel}</>}
-          </Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
+    <SaveModal
+      show
+      title={isNew ? 'Add category' : 'Edit category'}
+      submitLabel={isNew ? 'Add' : 'Save'}
+      saving={isLoading}
+      error={getErrorMessage(error)}
+      onHide={onHide}
+      onSubmit={() => void submit().catch(() => undefined)}
+    >
+      <Form.Group controlId="category-name">
+        <Form.Label>Name</Form.Label>
+        <Form.Control value={name} onChange={e => setName(e.target.value)} required autoFocus maxLength={100} />
+      </Form.Group>
+    </SaveModal>
   );
-};
+}

@@ -1,0 +1,70 @@
+@use 'sass:color';
+
+$brand: #58355e;
+
+$primary: color.adjust($brand, $lightness: 15%);
+$font-family-sans-serif: 'Ubuntu', system-ui, sans-serif;
+$enable-rounded: false;
+$grid-breakpoints: (
+  xs: 0,
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  xl: 1440px,
+  xxl: 1800px,
+);
+
+@import 'bootstrap/scss/bootstrap';
+
+[data-bs-theme='dark'] {
+  --bs-primary: #{color.adjust($brand, $lightness: 35%)};
+  --bs-link-color: var(--bs-primary);
+  --bs-link-hover-color: #{color.adjust($brand, $lightness: 45%)};
+}
+
+@include media-breakpoint-up(lg) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+.blog-icon {
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+}
+
+.article-read {
+  opacity: 0.55;
+}
+
+.article-content {
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+
+  img,
+  iframe {
+    max-width: 100%;
+    height: auto;
+  }
+
+  iframe {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+  }
+
+  pre {
+    padding: 1rem;
+    background: var(--bs-tertiary-bg);
+  }
+
+  blockquote {
+    padding-left: 1rem;
+    border-left: 4px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+  }
+}

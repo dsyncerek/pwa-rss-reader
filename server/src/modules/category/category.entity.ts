@@ -3,36 +3,28 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  Index,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
-  VersionColumn,
 } from 'typeorm';
 import { Blog } from '../blog/blog.entity';
 
-@Entity({ orderBy: { name: 'ASC' } })
+@Entity()
 export class Category {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
-  @Index({ unique: true })
+  @Column({ unique: true })
   name: string;
 
   @OneToMany(() => Blog, blog => blog.category)
   @ApiHideProperty()
-  blogs: Blog[];
+  blogs?: Relation<Blog[]>;
 
-  @CreateDateColumn()
-  @ApiHideProperty()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
-  @ApiHideProperty()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
-
-  @VersionColumn()
-  @ApiHideProperty()
-  version: number;
 }

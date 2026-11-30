@@ -1,2 +1,8 @@
 .idea/
 node_modules/
+dist/
+coverage/
+dev-dist/
+.env
+*.tsbuildinfo
+.DS_Store

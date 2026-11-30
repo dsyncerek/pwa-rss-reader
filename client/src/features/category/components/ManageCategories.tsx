@@ -1,90 +1,76 @@
-import React, { FC, FormEvent, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import Button from 'react-bootstrap/Button';
-import { useDispatch, useSelector } from 'react-redux';
-import { selectAsyncStatus } from '../../../core/async/async.selectors';
-import { createCategory, deleteCategory, fetchAllCategories, updateCategory } from '../category.actions';
-import { selectAllCategories } from '../category.selectors';
-import { CategoryTable } from './CategoryTable';
+import Table from 'react-bootstrap/Table';
+import { useAppDispatch } from '../../../app/store';
+import { showError, showSuccess } from '../../../app/toast.slice';
+import { Loader } from '../../../common/components/Loader';
+import { RowActions } from '../../../common/components/RowActions';
+import { getErrorMessage } from '../../../common/utils/getErrorMessage';
+import { useDeleteCategoryMutation, useGetCategoriesQuery } from '../category.api';
+import type { Category, SaveCategory } from '../Category';
 import { SaveCategoryModal } from './SaveCategoryModal';
-import { Category, SaveCategory } from '../models/Category';
 
-export const ManageCategories: FC = () => {
-  const dispatch = useDispatch();
-  const categories = useSelector(selectAllCategories);
-  const defaultCategory: SaveCategory = { name: '' };
-  const [fetching] = useSelector(state => selectAsyncStatus(state, [fetchAllCategories]));
-  const [saving, saveError] = useSelector(state => selectAsyncStatus(state, [createCategory, updateCategory]));
-  const [removing] = useSelector(state => selectAsyncStatus(state, [deleteCategory]));
-  const [modalVisible, setModalVisible] = useState(false);
-  const [selected, setSelected] = useState<SaveCategory>(defaultCategory);
+export function ManageCategories() {
+  const dispatch = useAppDispatch();
+  const { data: categories = [], isLoading } = useGetCategoriesQuery();
+  const [deleteCategory, { isLoading: deleting, originalArgs: deletingId }] = useDeleteCategoryMutation();
+  const [editing, setEditing] = useState<SaveCategory>();
 
-  useEffect(() => {
-    if (!saving && !saveError) {
-      closeModal();
+  const remove = async (category: Category) => {
+    if (!window.confirm(`Delete category "${category.name}"?`)) {
+      return;
     }
-  }, [saving, saveError]);
 
-  const changeInput = (event: any) => {
-    const { name, value } = event.target;
-    setSelected({ ...selected, [name]: value });
-  };
-
-  const submitForm = (event: FormEvent) => {
-    event.preventDefault();
-
-    if (selected.id) {
-      dispatch(updateCategory({ category: selected }));
-    } else {
-      dispatch(createCategory({ category: selected }));
+    try {
+      await deleteCategory(category.id).unwrap();
+      dispatch(showSuccess('Category has been deleted.'));
+    } catch (error) {
+      dispatch(showError(getErrorMessage(error as Parameters<typeof getErrorMessage>[0]) ?? ''));
     }
-  };
-
-  const performDelete = (category: Category) => {
-    setSelected(category);
-    dispatch(deleteCategory({ id: category.id }));
-  };
-
-  const closeModal = () => {
-    setModalVisible(false);
-  };
-
-  const openCreateModal = () => {
-    setSelected(defaultCategory);
-    setModalVisible(true);
-  };
-
-  const openUpdateModal = (category: Category) => {
-    setSelected(category);
-    setModalVisible(true);
   };
 
   return (
-    <div className="mb-n3">
-      <div className="d-flex justify-content-between align-items-center mb-2">
+    <section>
+      <div className="d-flex justify-content-between align-items-center mb-3">
         <h2 className="mb-0">Categories</h2>
-        <Button onClick={openCreateModal}>
-          <span className="fas fa-plus" aria-label="Add" />
+        <Button onClick={() => setEditing({ name: '' })} aria-label="Add category">
+          <Plus size={20} />
         </Button>
       </div>
 
-      <CategoryTable
-        categories={categories}
-        loading={fetching}
-        removing={removing}
-        selectedId={selected?.id}
-        onDelete={performDelete}
-        onUpdate={openUpdateModal}
-      />
+      <Table responsive bordered className="align-middle">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {categories.map(category => (
+            <tr key={category.id}>
+              <td>{category.name}</td>
+              <td className="text-nowrap">
+                <RowActions
+                  deleting={deleting && deletingId === category.id}
+                  onEdit={() => setEditing(category)}
+                  onDelete={() => void remove(category)}
+                />
+              </td>
+            </tr>
+          ))}
+          {!isLoading && categories.length === 0 && (
+            <tr>
+              <td colSpan={2}>No categories yet.</td>
+            </tr>
+          )}
+        </tbody>
+      </Table>
+      {isLoading && <Loader />}
 
-      <SaveCategoryModal
-        category={selected}
-        saving={saving}
-        error={saveError?.message}
-        isVisible={modalVisible}
-        onClose={closeModal}
-        onChange={changeInput}
-        onSubmit={submitForm}
-      />
-    </div>
+      {editing && (
+        <SaveCategoryModal key={editing.id ?? 'new'} category={editing} onHide={() => setEditing(undefined)} />
+      )}
+    </section>
   );
-};
+}

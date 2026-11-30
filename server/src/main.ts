@@ -1,20 +1,25 @@
 import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import * as compression from 'compression';
-import { config } from 'dotenv';
+import compression from 'compression';
+import { AppModule } from './app.module';
+import type { EnvironmentVariables } from './config/env.validation';
 
-config();
-
-(async (): Promise<void> => {
-  const AppModule = (await import('./app.module')).AppModule;
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+  const config = app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
 
   app.setGlobalPrefix('api');
   app.use(compression());
+  app.enableShutdownHooks();
 
-  const swaggerOptions = new DocumentBuilder().setTitle('RSS Reader API').build();
+  const document = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder().setTitle('RSS Reader API').setVersion('2.0').build(),
+  );
+  SwaggerModule.setup('openapi', app, document);
 
-  SwaggerModule.setup('openapi', app, SwaggerModule.createDocument(app, swaggerOptions));
+  await app.listen(config.get('PORT', { infer: true }));
+}
 
-  await app.listen(+process.env.PORT);
-})();
+void bootstrap();

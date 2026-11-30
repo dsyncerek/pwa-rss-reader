@@ -1,36 +1,38 @@
-import React, { FC } from 'react';
+import { Check, ExternalLink } from 'lucide-react';
 import Button from 'react-bootstrap/Button';
-import ButtonToolbar from 'react-bootstrap/ButtonToolbar';
 import Card from 'react-bootstrap/Card';
-import { Link } from 'react-router-dom';
-import { Article } from '../models/Article';
+import { Link } from 'react-router';
+import type { Article } from '../Article';
+import { ArticleMeta } from './ArticleMeta';
 
 type ArticleTileProps = {
   article: Article;
-  markAsRead: (id: string) => void;
+  onMarkAsRead: (id: string) => void;
 };
 
-export const ArticleTile: FC<ArticleTileProps> = ({ article, markAsRead }) => (
-  <Card as="article" style={{ opacity: article.read ? 0.5 : 1 }}>
-    <Card.Body>
-      <h2 className="h5">{article.title}</h2>
-      <time>{new Date(article.date).toLocaleDateString()}</time>
-      <p>
-        {article.blog?.category?.name} | {article.blog?.name}
-      </p>
-      <ButtonToolbar>
-        <Button size="sm" as={Link} to={`/article/${article.id}`}>
-          View
-        </Button>
-        <Button size="sm" as="a" href={article.link} target="_blank" rel="noreferrer">
-          View original
-        </Button>
-        {!article.read && (
-          <Button size="sm" onClick={() => markAsRead(article.id)}>
-            Mark as Read
+export function ArticleTile({ article, onMarkAsRead }: ArticleTileProps) {
+  return (
+    <Card as="article" className={article.read ? 'h-100 article-read' : 'h-100'}>
+      <Card.Body className="d-flex flex-column gap-2">
+        <h2 className="h5 mb-0">
+          <Link to={`/article/${article.id}`} className="stretched-link text-reset text-decoration-none">
+            {article.title}
+          </Link>
+        </h2>
+        <ArticleMeta article={article} />
+        <div className="d-flex gap-2 mt-auto pt-2 position-relative z-1">
+          <Button size="sm" variant="outline-primary" href={article.link} target="_blank" rel="noreferrer">
+            <ExternalLink size={14} className="me-1" />
+            Original
           </Button>
-        )}
-      </ButtonToolbar>
-    </Card.Body>
-  </Card>
-);
+          {!article.read && (
+            <Button size="sm" variant="outline-secondary" onClick={() => onMarkAsRead(article.id)}>
+              <Check size={14} className="me-1" />
+              Mark as read
+            </Button>
+          )}
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}

@@ -1,44 +1,41 @@
-import React, { FC } from 'react';
 import ListGroup from 'react-bootstrap/ListGroup';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 import { BlogName } from '../../features/blog/components/BlogName';
-import { Blog } from '../../features/blog/models/Blog';
-import { Category } from '../../features/category/models/Category';
+import type { Blog } from '../../features/blog/Blog';
+import type { Category } from '../../features/category/Category';
 
 type ContentListProps = {
   blogs: Blog[];
   categories: Category[];
 };
 
-export const ContentList: FC<ContentListProps> = ({ blogs, categories }) => {
-  const getCategoryBlogs = (categoryId: string): Blog[] => blogs.filter(blog => blog.categoryId === categoryId);
-
+export function ContentList({ blogs, categories }: ContentListProps) {
   return (
-    <div className="mb-n2">
-      <ListGroup className="mb-2 list-group-horizontal text-center">
-        <ListGroup.Item action exact activeClassName="active" as={NavLink} to="/">
+    <nav className="d-flex flex-column gap-2">
+      <ListGroup horizontal className="text-center">
+        <ListGroup.Item action as={NavLink} to="/" end className="flex-fill">
           All articles
         </ListGroup.Item>
-        <ListGroup.Item action activeClassName="active" as={NavLink} to="/manage-content">
-          Add content
+        <ListGroup.Item action as={NavLink} to="/manage" className="flex-fill">
+          Manage
         </ListGroup.Item>
       </ListGroup>
 
       {categories.map(category => (
-        <ListGroup key={category.id} className="mb-2">
-          <ListGroup.Item action activeClassName="active" as={NavLink} to={`/category/${category.id}`}>
+        <ListGroup key={category.id}>
+          <ListGroup.Item action as={NavLink} to={`/category/${category.id}`} className="fw-medium">
             {category.name}
           </ListGroup.Item>
 
-          {getCategoryBlogs(category.id).map(blog => (
-            <ListGroup.Item activeClassName="active" action as={NavLink} to={`/blog/${blog.id}`} key={blog.id}>
-              <span className="ml-4 d-block">
+          {blogs
+            .filter(blog => blog.categoryId === category.id)
+            .map(blog => (
+              <ListGroup.Item key={blog.id} action as={NavLink} to={`/blog/${blog.id}`} className="ps-5">
                 <BlogName blog={blog} />
-              </span>
-            </ListGroup.Item>
-          ))}
+              </ListGroup.Item>
+            ))}
         </ListGroup>
       ))}
-    </div>
+    </nav>
   );
-};
+}

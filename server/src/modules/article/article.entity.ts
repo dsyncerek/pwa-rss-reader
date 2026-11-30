@@ -6,12 +6,14 @@ import {
   Index,
   ManyToOne,
   PrimaryGeneratedColumn,
+  type Relation,
   UpdateDateColumn,
-  VersionColumn,
 } from 'typeorm';
 import { Blog } from '../blog/blog.entity';
 
-@Entity({ orderBy: { date: 'DESC' } })
+@Entity()
+@Index(['blogId', 'link'], { unique: true })
+@Index(['date'])
 export class Article {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -19,42 +21,28 @@ export class Article {
   @Column()
   title: string;
 
-  @Column()
-  @Index({ unique: true })
-  slug: string;
-
-  @Column()
+  @Column({ type: 'timestamptz' })
   date: Date;
 
   @Column()
   link: string;
 
-  @Column()
+  @Column({ type: 'text' })
   content: string;
 
   @Column({ default: false })
   read: boolean;
 
-  @Column()
+  @Column({ type: 'uuid' })
   blogId: string;
 
   @ManyToOne(() => Blog, blog => blog.articles, { nullable: false, onDelete: 'CASCADE' })
   @ApiHideProperty()
-  blog: Blog;
+  blog?: Relation<Blog>;
 
-  @CreateDateColumn()
-  @ApiHideProperty()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
-  @ApiHideProperty()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
-
-  @VersionColumn()
-  @ApiHideProperty()
-  version: number;
-
-  constructor(article: Partial<Article> = {}) {
-    Object.assign(this, article);
-  }
 }
