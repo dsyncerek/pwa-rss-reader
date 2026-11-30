@@ -70,6 +70,24 @@ describe('mapFeed', () => {
     expect(feed.items[0].content).not.toContain('evil.com');
   });
 
+  it('keeps images lazy-loaded and drops unsafe URLs', () => {
+    const feed = mapFeed(
+      rawFeed({
+        items: [
+          {
+            link: 'https://a.b/1',
+            content: '<img src="https://a.b/x.png" alt="x" onerror="x()"><a href="javascript:alert(1)">bad</a>',
+          },
+        ],
+      }),
+      feedUrl,
+    );
+
+    expect(feed.items[0].content).toBe(
+      '<img src="https://a.b/x.png" alt="x" loading="lazy" /><a target="_blank" rel="noopener noreferrer">bad</a>',
+    );
+  });
+
   it('parses dates and falls back to now for invalid ones', () => {
     const before = Date.now();
     const feed = mapFeed(

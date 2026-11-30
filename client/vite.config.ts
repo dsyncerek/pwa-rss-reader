@@ -51,5 +51,10 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     css: false,
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      // entry point, service worker wiring (needs a real browser) and test helpers
+      exclude: ['src/main.tsx', 'src/sw/sw.ts', 'src/test/**'],
+    },
   },
 });

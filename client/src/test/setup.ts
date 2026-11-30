@@ -11,3 +11,16 @@ class RelativeRequest extends Request {
   }
 }
 globalThis.Request = RelativeRequest;
+
+// jsdom has no IntersectionObserver (used for infinite scrolling)
+globalThis.IntersectionObserver = class {
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly thresholds = [];
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+} as unknown as typeof IntersectionObserver;

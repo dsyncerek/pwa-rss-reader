@@ -6,6 +6,7 @@ import { ExpirationPlugin } from 'workbox-expiration';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { CacheFirst, NetworkFirst } from 'workbox-strategies';
+import { dropQueuedRequests } from './dropQueuedRequests';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -22,21 +23,6 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { deny
 // read/unread changes made offline are replayed once the server is reachable again
 const articleUpdates = new Queue('article-updates', { maxRetentionTime: 7 * 24 * 60 });
 let replaying = false;
-
-/** Only the latest change of an article matters; an older queued one must not overwrite it later. */
-async function dropQueuedUpdates(url: string): Promise<void> {
-  const kept = [];
-
-  for (let entry = await articleUpdates.shiftRequest(); entry; entry = await articleUpdates.shiftRequest()) {
-    if (entry.request.url !== url) {
-      kept.push(entry);
-    }
-  }
-
-  for (const entry of kept) {
-    await articleUpdates.pushRequest(entry);
-  }
-}
 
 async function replayArticleUpdates(): Promise<void> {
   if (replaying) {
@@ -58,10 +44,11 @@ registerRoute(
   async ({ request }) => {
     try {
       const response = await fetch(request.clone());
-      await dropQueuedUpdates(request.url);
+      // only the latest change of an article matters; an older queued one must not overwrite it later
+      await dropQueuedRequests(articleUpdates, request.url);
       return response;
     } catch {
-      await dropQueuedUpdates(request.url);
+      await dropQueuedRequests(articleUpdates, request.url);
       await articleUpdates.pushRequest({ request });
       return new Response(null, { status: 202 });
     }

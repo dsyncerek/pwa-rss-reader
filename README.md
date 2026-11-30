@@ -364,10 +364,27 @@ change can never overwrite a newer one. Queued requests expire after 7 days.
 
 ## Testing and code quality
 
-- **Server:** Vitest with SWC (for decorator metadata) – feed mapping and sanitizing, error mapping,
-  `BlogService` with mocked dependencies via Nest's `TestingModule`.
-- **Client:** Vitest + jsdom + Testing Library – components rendered with a real store and router, with
-  `fetch` stubbed per test (`src/test/renderWithProviders.tsx`).
+Unit tests run with [Vitest](https://vitest.dev) in both workspaces (`npm test`; `npm -w server run test:cov`
+and `npm -w client run test:cov` add a coverage report).
+
+**Server** (`server/src/**/*.spec.ts`, SWC provides the decorator metadata Nest's DI needs):
+
+- services (`ArticleService`, `BlogService`, `CategoryService`, `FeedService`) with mocked repositories via
+  Nest's `TestingModule` – paging and filtering, de-duplicated imports, refresh, delete rules;
+- feed mapping and HTML sanitizing, environment validation, TypeORM options, the refresh scheduler
+  (fake timers: no overlapping runs, recovery after failures) and the health check;
+- an HTTP-level suite (`app.http.spec.ts`) that runs the controllers with the app's real validation pipe and
+  exception filter through supertest: query and body validation, status codes, no leaked SQL or secrets.
+
+**Client** (`client/src/**/*.test.{ts,tsx}`, jsdom + [Testing Library](https://testing-library.com)):
+
+- components rendered with a real store and router while `fetch` is stubbed per test
+  (`src/test/renderWithProviders.tsx`, fixtures in `src/test/fixtures.ts`);
+- article list with infinite scrolling, reader view, management pages (dialogs, confirmations, errors),
+  sidebar (offline state, mobile menu), toasts, routing and color scheme;
+- RTK Query behaviour: paging, optimistic read state with rollback, the `202` answer of queued offline updates;
+- the service worker's queue de-duplication (`src/sw/dropQueuedRequests.ts`).
+
 - **ESLint** (type-aware `typescript-eslint`, React Hooks rules) and **Prettier** for the whole repo.
 - **Pre-commit hook:** husky runs lint-staged (ESLint + Prettier on staged files).
 - **CI** (`.github/workflows/ci.yml`): format check, lint, type-check, tests and build on Node 24 for

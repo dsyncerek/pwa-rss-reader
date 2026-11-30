@@ -31,7 +31,7 @@ describe('BlogService', () => {
   const categoryService = { findOne: vi.fn() };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -68,6 +68,50 @@ describe('BlogService', () => {
         ConflictException,
       );
       expect(feedService.fetchFeed).not.toHaveBeenCalled();
+    });
+  });
+
+  it('create fails before fetching the feed when the category does not exist', async () => {
+    categoryService.findOne.mockRejectedValue(new NotFoundException());
+
+    await expect(service.create({ rss: 'https://example.com/feed', categoryId: 'missing' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(feedService.fetchFeed).not.toHaveBeenCalled();
+  });
+
+  it('update moves a blog to another existing category', async () => {
+    blogRepository.findOneByOrFail.mockResolvedValue({ id: 'blog-1', name: 'A', categoryId: 'old' });
+
+    await expect(service.update('blog-1', { categoryId: 'new' })).resolves.toMatchObject({ categoryId: 'new' });
+    expect(categoryService.findOne).toHaveBeenCalledWith('new');
+  });
+
+  describe('refresh', () => {
+    it('imports new articles and updates the blog from the feed', async () => {
+      blogRepository.findOneByOrFail.mockResolvedValue({
+        id: 'blog-1',
+        name: 'Old',
+        rss: 'https://a',
+        icon: 'old.png',
+      });
+
+      const blog = await service.refresh('blog-1');
+
+      expect(articleService.insertFeedItems).toHaveBeenCalledWith('blog-1', feed.items);
+      expect(blog).toMatchObject({ name: 'Example', link: 'https://example.com' });
+      expect(blog.refreshedAt).toBeInstanceOf(Date);
+    });
+
+    it('keeps the current icon when the feed has none', async () => {
+      blogRepository.findOneByOrFail.mockResolvedValue({
+        id: 'blog-1',
+        name: 'Old',
+        rss: 'https://a',
+        icon: 'old.png',
+      });
+
+      await expect(service.refresh('blog-1')).resolves.toMatchObject({ icon: 'old.png' });
     });
   });
 
