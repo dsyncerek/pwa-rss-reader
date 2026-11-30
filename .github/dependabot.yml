@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # typescript-eslint and @nestjs/swagger don't support TypeScript 7 yet
+      - dependency-name: typescript
+        versions: ['>=7']
     groups:
       nestjs:
         patterns: ['@nestjs/*']
