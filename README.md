@@ -388,8 +388,8 @@ and `npm -w client run test:cov` add a coverage report).
 - **ESLint** (type-aware `typescript-eslint`, React Hooks rules) and **Prettier** for the whole repo.
 - **Pre-commit hook:** husky runs lint-staged (ESLint + Prettier on staged files).
 - **CI** (`.github/workflows/ci.yml`): format check, lint, type-check, tests and build on Node 24 for
-  every push to `master` and every pull request. Dependabot updates npm packages and GitHub Actions
-  monthly.
+  every push to `master` and every pull request. Dependabot only opens security updates (routine version
+  updates are turned off, as the project is no longer developed).
 
 ## Deployment
 

@@ -1,9 +1,12 @@
+# The project is no longer developed, so routine version bumps are turned off
+# (open-pull-requests-limit: 0). Dependabot security updates still open PRs.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
     ignore:
       # typescript-eslint and @nestjs/swagger don't support TypeScript 7 yet
       - dependency-name: typescript
@@ -11,17 +14,8 @@ updates:
       # types must match the Node.js version the app runs on (.nvmrc)
       - dependency-name: '@types/node'
         versions: ['>=25']
-    groups:
-      nestjs:
-        patterns: ['@nestjs/*']
-      react:
-        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
-      workbox:
-        patterns: ['workbox-*']
-      dev-tooling:
-        dependency-type: development
-        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
