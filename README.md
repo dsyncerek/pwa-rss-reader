@@ -10,6 +10,9 @@
 A Progressive Web App that organizes your RSS sources: group feeds into categories and read all of their
 articles in one place, also offline.
 
+**Live demo:** [app-production-3289d59f.up.railway.app](https://app-production-3289d59f.up.railway.app/) ·
+**API docs:** [/openapi](https://app-production-3289d59f.up.railway.app/openapi)
+
 ---
 
 ## Table of contents
@@ -373,14 +376,44 @@ change can never overwrite a newer one. Queued requests expire after 7 days.
 
 ## Deployment
 
-The app is a single Node.js process:
+The app is a single Node.js process: it runs pending migrations on startup, serves the API under `/api`
+and the built PWA from `client/dist`. It must be served over HTTPS, otherwise browsers will not register
+the service worker.
+
+### Railway (current hosting)
+
+The demo runs on [Railway](https://railway.com) in the project `pwa-rss-reader`, with two services:
+
+- **Postgres:** Railway's PostgreSQL template with a persistent volume.
+- **app:** built from this repository (`master` branch); every push to `master` deploys automatically.
+
+App service settings:
+
+| Setting        | Value                                   |
+| -------------- | --------------------------------------- |
+| Build command  | `npm run build`                         |
+| Start command  | `npm run start:prod`                    |
+| Healthcheck    | `/api/health` (checks the database too) |
+| Restart policy | on failure, max 5 retries               |
+
+App service variables:
+
+| Variable                    | Value                                                      |
+| --------------------------- | ---------------------------------------------------------- |
+| `DATABASE_URL`              | `${{Postgres.DATABASE_URL}}`                               |
+| `DATABASE_SSL`              | `false` (private network)                                  |
+| `NODE_ENV`                  | `production`                                               |
+| `NPM_CONFIG_INCLUDE`        | `dev` (the build needs devDependencies despite `NODE_ENV`) |
+| `ARTICLES_PAGE_SIZE`        | `20`                                                       |
+| `BLOGS_REFRESH_INTERVAL_MS` | `28800000`                                                 |
+
+`PORT` is provided by Railway. Railpack detects Node.js 24 from `.nvmrc`.
+
+### Other platforms
 
 1. Provision PostgreSQL and set `DATABASE_URL` (and `DATABASE_SSL=true` if the host requires TLS).
 2. `npm ci && npm run build`
 3. `npm run start:prod` (the included `Procfile` does this on Heroku-style platforms).
-
-The API listens on `PORT`, runs pending migrations on startup and serves the PWA from `client/dist`.
-Serve it over HTTPS, otherwise browsers will not register the service worker.
 
 ## License
 
